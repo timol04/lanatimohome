@@ -1,4 +1,4 @@
-/* ── Wetter und Platzhalter-Widgets ────────────────────────── */
+/* ── Wetter und Platzhalter-Widgets (Abfall: js/widgets/trash.js) ── */
 let currentWeatherData = { temp: '--', icon: 'cloud-sun', desc: 'Laden…', high: '--', low: '--', daily: [], hourly: [], now: null };
 
 registerWidget({
@@ -31,14 +31,6 @@ registerWidget({
   id: 'smarthome', pos: 8, title: 'Smart Home', icon: 'house', color: 'var(--c-home)',
   open: () => openPlaceholderOverlay('Smart Home', 'var(--c-home)', 'house'),
   renderContent: () => miniPlaceholder('plug', 'Offline'),
-  getPreview: () => 'In Entwicklung',
-  placeholder: true
-});
-
-registerWidget({
-  id: 'trash', pos: 10, title: 'Abfall', icon: 'trash-2', color: 'var(--c-trash)',
-  open: () => openPlaceholderOverlay('Abfallkalender', 'var(--c-trash)', 'trash-2'),
-  renderContent: () => miniPlaceholder('calendar-days', 'Kein Kalender'),
   getPreview: () => 'In Entwicklung',
   placeholder: true
 });

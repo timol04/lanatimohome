@@ -21,6 +21,9 @@ const COURIERS = {
   andere:  { label: 'Andere',  url: null }
 };
 
+// Abfallkalender Allschwil: unser Sektor (1–4, Karte auf allschwil.ch). Daten in js/trash-calendar.js
+const TRASH_SECTOR = 1;
+
 const TRAM_STATION = 'Allschwil, Dorf';
 const TRAM_LABEL = 'Abfahrten Allschwil Dorf';
 // Open-Meteo (kostenlos, ohne Schlüssel): aktuelle Werte, Stundenverlauf und 7-Tage-Vorhersage

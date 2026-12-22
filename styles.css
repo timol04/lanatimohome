@@ -817,6 +817,50 @@ body.is-sorting .widget:not(.sortable-chosen):not(.sortable-ghost) { animation: 
   .recipe-amount { min-width: 60px; }
 }
 
+/* ── Abfall ──────────────────────────────────────────────────── */
+:root {
+  --trash-K: #8e8e93; --trash-B: #30d158; --trash-P: #0a84ff; --trash-U: #ffd60a;
+  --trash-M: #bf5af2; --trash-R: #ac8e68; --trash-S: #ff9f0a; --trash-H: #64d2ff;
+}
+[data-theme="light"] { --trash-K: #6e6e73; --trash-B: #248a3d; --trash-U: #b88a00; --trash-R: #8a6d4b; --trash-S: #c93400; --trash-H: #0a8fd1; }
+.trash-c-K { --t-color: var(--trash-K); } .trash-c-B { --t-color: var(--trash-B); }
+.trash-c-P { --t-color: var(--trash-P); } .trash-c-U { --t-color: var(--trash-U); }
+.trash-c-M { --t-color: var(--trash-M); } .trash-c-R { --t-color: var(--trash-R); }
+.trash-c-S { --t-color: var(--trash-S); } .trash-c-H { --t-color: var(--trash-H); }
+
+.trash-mini-icons { display: inline-flex; gap: 2px; flex-shrink: 0; }
+.trash-mini-icons span { display: inline-flex; color: var(--t-color); }
+.mini-list-item.trash-mini svg { color: var(--t-color); }
+.trash-mini .mini-text strong { font-weight: 600; margin-right: 2px; }
+.trash-mini.is-soon .mini-text strong { color: var(--w-color); }
+
+.trash-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-sm); }
+.trash-tile { padding: var(--space-sm) var(--space-md); border-top: 3px solid var(--t-color); }
+.trash-tile .card-kicker { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; white-space: nowrap; overflow: hidden; }
+.trash-tile .card-kicker svg { color: var(--t-color); flex-shrink: 0; }
+.trash-tile-value { font-size: 1.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.trash-tile.is-soon .trash-tile-value { color: var(--w-color); }
+.trash-tile-sub { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+
+.trash-list { margin-top: var(--space-sm); }
+.trash-date {
+  width: 48px; height: 48px; flex-shrink: 0; border-radius: var(--radius-xs);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1;
+  background: var(--bg-button); font-variant-numeric: tabular-nums;
+}
+.trash-date span { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; }
+.trash-date strong { font-size: 1.2rem; }
+.trash-day.is-soon .trash-date { background: var(--w-color); color: #fff; }
+.trash-day.is-soon .trash-date span { color: rgba(255, 255, 255, 0.85); }
+.trash-chip { background: color-mix(in srgb, var(--t-color) 16%, transparent); color: var(--t-color); font-weight: 600; }
+.trash-chip-note { background: rgba(255, 69, 58, 0.15); color: var(--c-danger); font-weight: 600; }
+.trash-more { display: flex; justify-content: center; margin: var(--space-sm) 0; }
+.trash-source { font-size: 0.8rem; color: var(--text-muted); margin: var(--space-lg) 0 var(--space-md); line-height: 1.45; }
+@media (max-width: 767px) {
+  .trash-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #trash-sector button { padding: 0 6px; }
+}
+
 /* ── Countdowns ──────────────────────────────────────────────── */
 .count-badge {
   min-width: 52px; height: 40px; padding: 0 10px; flex-shrink: 0;
