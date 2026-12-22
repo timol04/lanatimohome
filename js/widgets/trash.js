@@ -1,6 +1,6 @@
 /* ── Abfall ────────────────────────────────────────────────────
    Daten: js/trash-calendar.js (Allschwil, alle 4 Sektoren)
-   Unser Sektor: TRASH_SECTOR in js/config.js
+   Unser Sektor: TRASH_SECTOR in js/config.js (nur dieser wird angezeigt)
    ──────────────────────────────────────────────────────────── */
 const TRASH_TYPES = {
   K: { label: 'Kehricht / Sperrgut', short: 'Kehricht', icon: 'trash-2' },
@@ -13,9 +13,8 @@ const TRASH_TYPES = {
   H: { label: 'Bring- und Holtag', short: 'Bring/Holtag', icon: 'repeat' }
 };
 const TRASH_ORDER = Object.keys(TRASH_TYPES);
-const TRASH_PAGE_DAYS = 84; // Detailansicht zeigt 12 Wochen, «Mehr anzeigen» je 12 weitere
+const TRASH_PAGE_DAYS = 56; // Detailansicht zeigt 8 Wochen, «Weitere Wochen» je 8 mehr
 
-let trashViewSector = TRASH_SECTOR;
 let trashViewDays = TRASH_PAGE_DAYS;
 
 // Abfuhren an einem Tag für einen Sektor, z.B. ['K', 'B']
@@ -100,59 +99,34 @@ registerWidget({
 });
 
 function openTrash() {
-  trashViewSector = TRASH_SECTOR;
   trashViewDays = TRASH_PAGE_DAYS;
   openOverlay({
     key: 'trash', title: 'Abfallkalender', color: 'var(--c-trash)',
-    render: () => `
-      <div class="list-toolbar">
-        <div class="segmented segmented-sm" id="trash-sector" data-value="${trashViewSector}">
-          ${[1, 2, 3, 4].map(s => `<button type="button" data-value="${s}" class="${s === trashViewSector ? 'active' : ''}">Sektor ${s}${s === TRASH_SECTOR ? ' (wir)' : ''}</button>`).join('')}
-        </div>
-      </div>
-      <div id="trash-content"></div>`,
-    init: () => {
-      const seg = $('#trash-sector');
-      initSegmented(seg.parentElement);
-      seg.addEventListener('click', e => {
-        const b = e.target.closest('button[data-value]');
-        if (!b) return;
-        trashViewSector = Number(b.dataset.value);
-        renderTrash();
-      });
-      renderTrash();
-    }
+    render: () => '<div id="trash-content"></div>',
+    init: renderTrash
   });
 }
 
-function trashTileHtml(type, date) {
-  const t = TRASH_TYPES[type];
-  const days = daysUntil(date);
-  const sub = days <= 1 ? date.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' })
-    : `in ${days} Tagen`;
-  return `
-    <div class="card trash-tile trash-c-${type} ${days <= 1 ? 'is-soon' : ''}">
-      <div class="card-kicker">${icon(t.icon, 'xs')}<span>${escapeHtml(t.short)}</span></div>
-      <div class="trash-tile-value">${escapeHtml(dueLabel(date))}</div>
-      <div class="trash-tile-sub">${escapeHtml(sub)}</div>
-    </div>`;
+function trashChipsHtml(types) {
+  return types.map(t => `<span class="chip trash-chip trash-c-${t}">${icon(TRASH_TYPES[t].icon, 'xs')}${escapeHtml(TRASH_TYPES[t].short)}</span>`).join('');
 }
 
-function trashDayHtml(day) {
-  const d = daysUntil(day.date);
-  const chips = day.types.map(t => `<span class="chip trash-chip trash-c-${t}">${icon(TRASH_TYPES[t].icon, 'xs')}${escapeHtml(TRASH_TYPES[t].label)}</span>`);
-  if (day.note) chips.push(`<span class="chip trash-chip-note">${icon('calendar-x', 'xs')}${escapeHtml(day.note)}</span>`);
-  return `
-    <div class="list-item trash-day ${d <= 1 ? 'is-soon' : ''}">
-      <div class="trash-date">
-        <span>${day.date.toLocaleDateString('de-CH', { weekday: 'short' })}</span>
-        <strong>${day.date.getDate()}</strong>
-      </div>
-      <div class="item-content">
-        <div class="item-sub">${escapeHtml(d === 0 ? 'Heute' : d === 1 ? 'Morgen' : day.date.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
-        <div class="chips">${chips.join('')}</div>
-      </div>
-    </div>`;
+function trashInDays(date) {
+  const d = daysUntil(date);
+  return d === 0 ? 'heute' : d === 1 ? 'morgen' : `in ${d} Tagen`;
+}
+
+// Montag der Woche
+function trashWeekStart(date) {
+  return addDays(startOfDay(date), -((date.getDay() + 6) % 7));
+}
+function trashWeekTitle(monday) {
+  const diff = Math.round(daysUntil(monday) / 7);
+  const sunday = addDays(monday, 6);
+  const range = `${monday.getDate()}.${monday.getMonth() !== sunday.getMonth() ? ` ${monday.toLocaleDateString('de-CH', { month: 'short' })}` : ''} – ${sunday.toLocaleDateString('de-CH', { day: 'numeric', month: 'short' })}`;
+  if (diff === 0) return { name: 'Diese Woche', range };
+  if (diff === 1) return { name: 'Nächste Woche', range };
+  return { name: `In ${diff} Wochen`, range };
 }
 
 function renderTrash() {
@@ -163,27 +137,60 @@ function renderTrash() {
     refreshIcons();
     return;
   }
-  const sector = trashViewSector;
-  const next = trashNextByType(sector);
-  const tiles = TRASH_ORDER.filter(t => next[t]).map(t => trashTileHtml(t, next[t])).join('');
 
-  const days = trashUpcoming({ sector, days: trashViewDays, withNotes: true });
-  let month = '';
-  const rows = days.map(day => {
-    const m = day.date.toLocaleDateString('de-CH', { month: 'long', year: 'numeric' });
-    const head = m !== month ? `<div class="group-title">${escapeHtml(m)}</div>` : '';
-    month = m;
-    return head + trashDayHtml(day);
+  // 1. Nächster Abfuhrtag gross
+  const first = trashUpcoming({ days: 60 })[0];
+  const heroHtml = first ? `
+    <div class="card trash-hero ${daysUntil(first.date) <= 1 ? 'is-soon' : ''}">
+      <div class="card-kicker">Nächste Abfuhr · ${escapeHtml(trashInDays(first.date))}</div>
+      <div class="trash-hero-date">${escapeHtml(first.date.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>
+      <div class="chips">${trashChipsHtml(first.types)}</div>
+    </div>` : '';
+
+  // 2. Pro Abfallart der nächste Termin, nach Datum sortiert
+  const next = trashNextByType();
+  const overview = TRASH_ORDER
+    .filter(t => next[t] && (!'SH'.includes(t) || daysUntil(next[t]) <= 60))
+    .sort((a, b) => next[a] - next[b])
+    .map(t => `
+      <div class="trash-row trash-c-${t}">
+        <span class="trash-row-icon">${icon(TRASH_TYPES[t].icon, 'sm')}</span>
+        <span class="trash-row-name">${escapeHtml(TRASH_TYPES[t].short)}</span>
+        <span class="trash-row-date">${escapeHtml(next[t].toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'numeric' }))}</span>
+        <span class="trash-row-in">${escapeHtml(trashInDays(next[t]))}</span>
+      </div>`).join('');
+
+  // 3. Kalender nach Wochen
+  const days = trashUpcoming({ days: trashViewDays, withNotes: true })
+    .filter(d => d.types.length || /keine/i.test(d.note));
+  const weeks = [];
+  days.forEach(day => {
+    const key = toIsoDate(trashWeekStart(day.date));
+    if (!weeks.length || weeks[weeks.length - 1].key !== key) weeks.push({ key, monday: trashWeekStart(day.date), days: [] });
+    weeks[weeks.length - 1].days.push(day);
+  });
+  const weeksHtml = weeks.map(w => {
+    const { name, range } = trashWeekTitle(w.monday);
+    return `
+      <div class="group-title group-title-split"><span>${escapeHtml(name)}</span><span>${escapeHtml(range)}</span></div>
+      <div class="card trash-week">${w.days.map(day => {
+        const soon = daysUntil(day.date) <= 1;
+        return `
+        <div class="trash-week-day ${soon ? 'is-soon' : ''}">
+          <span class="trash-week-date"><strong>${escapeHtml(day.date.toLocaleDateString('de-CH', { weekday: 'short' }).replace('.', ''))}</strong> ${day.date.getDate()}.${day.date.getMonth() + 1}.</span>
+          <span class="chips">${trashChipsHtml(day.types)}${day.note ? `<span class="chip trash-chip-note">${icon('calendar-x', 'xs')}${escapeHtml(day.note)}</span>` : ''}</span>
+        </div>`;
+      }).join('')}</div>`;
   }).join('');
   const more = toIsoDate(addDays(startOfDay(), trashViewDays)) <= TRASH_DATA_UNTIL;
 
   box.innerHTML = `
-    <div class="group-title">Nächste Abfuhr${sector !== TRASH_SECTOR ? ` · Sektor ${sector}` : ''}</div>
-    <div class="trash-tiles">${tiles}</div>
-    <div class="list trash-list">${rows}</div>
-    ${more ? `<div class="trash-more"><button class="pill-btn" id="trash-more-btn">${icon('chevrons-down', 'xs')}<span>Mehr anzeigen</span></button></div>` : ''}
-    <p class="trash-source">Quelle: Abfallkalender der Gemeinde Allschwil 2026 und 2027.
-      Schredderdienst jeweils montags (1. Montag Sektor 1, 2. Montag Sektor 2 usw.), bei Feiertag am Dienstag, nicht im Januar und Juli.</p>`;
+    ${heroHtml}
+    <div class="group-title">Nächster Termin pro Abfallart</div>
+    <div class="card trash-overview">${overview}</div>
+    ${weeksHtml}
+    ${more ? `<div class="trash-more"><button class="pill-btn" id="trash-more-btn">${icon('chevrons-down', 'xs')}<span>Weitere Wochen</span></button></div>` : ''}
+    <p class="trash-source">Sektor ${TRASH_SECTOR} · Abfallkalender der Gemeinde Allschwil 2026 und 2027.</p>`;
   $('#trash-more-btn')?.addEventListener('click', () => {
     const y = $('#overlay-content').scrollTop;
     trashViewDays += TRASH_PAGE_DAYS;
