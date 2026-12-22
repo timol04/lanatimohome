@@ -1,4 +1,4 @@
-const CACHE = 'lanatimohome-v18';
+const CACHE = 'lanatimohome-v19';
 // Relative Pfade, damit es auch unter /lanatimohome/ auf GitHub Pages funktioniert
 const ASSETS = [
   './',
@@ -22,7 +22,9 @@ const ASSETS = [
   './js/widgets/chores.js',
   './js/widgets/packages.js',
   './js/widgets/wishlist.js',
-  './js/widgets/budget.js'
+  './js/widgets/budget.js',
+  './js/trash-calendar.js',
+  './js/widgets/trash.js'
 ];
 
 self.addEventListener('install', e => {
