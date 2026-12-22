@@ -1,4 +1,4 @@
-const CACHE = 'lanatimohome-v19';
+const CACHE = 'lanatimohome-v20';
 // Relative Pfade, damit es auch unter /lanatimohome/ auf GitHub Pages funktioniert
 const ASSETS = [
   './',
