@@ -2,6 +2,9 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
+  <!-- Sicherheit: nur eigene Skripte, Daten nur von den bekannten Diensten. Gleiche Regel in js/files.js (LTH_CSP) fürs HA-Panel. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://byzlrafovhigellwnyay.supabase.co wss://byzlrafovhigellwnyay.supabase.co https://api.open-meteo.com https://transport.opendata.ch https://corsproxy.io https://api.allorigins.win; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'" />
+  <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0D0F12" />
   <meta name="description" content="Gemeinsames Alltags-Dashboard für Timo & Lana" />
@@ -19,18 +22,14 @@
   <title>LanaTimoHome</title>
 
   <!-- Theme so früh wie möglich setzen, damit nichts aufblitzt -->
-  <script>
-    try { const t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
-  </script>
+  <script src="js/theme-early.js"></script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="styles.css" />
 
-  <!-- Bibliotheken (feste Versionen) -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
-  <script src="https://unpkg.com/lucide@1.48.0"></script>
-  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js"></script>
+  <!-- Bibliotheken: feste Versionen, lokal im Repo (vendor/README.md: Herkunft und Prüfsummen) -->
+  <script src="vendor/supabase-2.117.2.js"></script>
+  <script src="vendor/lucide-1.48.0.min.js"></script>
+  <script src="vendor/sortable-1.15.7.min.js"></script>
 </head>
 <body>
   <div id="app">

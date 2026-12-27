@@ -87,7 +87,12 @@ function uvLabel(uv) {
   return 'Extrem';
 }
 // Open-Meteo liefert Ortszeit ohne Zeitzone ("2026-11-23T07:45"), darum direkt die Uhrzeit herausschneiden
-function isoTime(str) { return String(str || '').slice(11, 16) || '--:--'; }
+function isoTime(str) {
+  const t = String(str || '').slice(11, 16);
+  return /^\d\d:\d\d$/.test(t) ? t : '--:--';
+}
+// Werte vom Wetterdienst immer als Zahl übernehmen (sie landen im HTML)
+function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
 function formatMm(mm) { return mm >= 10 ? Math.round(mm) : (Math.round(mm * 10) / 10).toLocaleString('de-CH'); }
 
 async function loadWeather() {
@@ -101,38 +106,38 @@ async function loadWeather() {
     // Stundenverlauf ab der aktuellen Stunde, 24 Stunden
     const hourKey = String(cur.time).slice(0, 13);
     const hourly = data.hourly?.time ? data.hourly.time.map((t, i) => ({
-      time: t,
-      temp: Math.round(data.hourly.temperature_2m[i]),
-      rain: data.hourly.precipitation_probability[i] ?? 0,
+      time: String(t),
+      temp: Math.round(num(data.hourly.temperature_2m[i])),
+      rain: Math.round(num(data.hourly.precipitation_probability[i])),
       code: data.hourly.weather_code[i],
       isDay: data.hourly.is_day[i] === 1
     })) : [];
     const startIdx = Math.max(0, hourly.findIndex(h => h.time.slice(0, 13) === hourKey));
 
     currentWeatherData = {
-      temp: Math.round(cur.temperature_2m),
-      high: Math.round(data.daily.temperature_2m_max[0]),
-      low: Math.round(data.daily.temperature_2m_min[0]),
+      temp: Math.round(num(cur.temperature_2m)),
+      high: Math.round(num(data.daily.temperature_2m_max[0])),
+      low: Math.round(num(data.daily.temperature_2m_min[0])),
       icon: ic,
       desc,
       now: {
-        feels: Math.round(cur.apparent_temperature),
-        humidity: Math.round(cur.relative_humidity_2m),
-        wind: Math.round(cur.wind_speed_10m),
-        gusts: Math.round(cur.wind_gusts_10m),
-        windDir: windDirection(cur.wind_direction_10m),
-        precipitation: cur.precipitation
+        feels: Math.round(num(cur.apparent_temperature)),
+        humidity: Math.round(num(cur.relative_humidity_2m)),
+        wind: Math.round(num(cur.wind_speed_10m)),
+        gusts: Math.round(num(cur.wind_gusts_10m)),
+        windDir: windDirection(num(cur.wind_direction_10m)),
+        precipitation: num(cur.precipitation)
       },
       hourly: hourly.slice(startIdx, startIdx + 24),
       daily: data.daily.time.map((t, i) => ({
         date: parseIsoDate(t),
-        max: Math.round(data.daily.temperature_2m_max[i]),
-        min: Math.round(data.daily.temperature_2m_min[i]),
-        rain: data.daily.precipitation_probability_max[i] ?? 0,
-        rainSum: data.daily.precipitation_sum?.[i] ?? 0,
+        max: Math.round(num(data.daily.temperature_2m_max[i])),
+        min: Math.round(num(data.daily.temperature_2m_min[i])),
+        rain: Math.round(num(data.daily.precipitation_probability_max[i])),
+        rainSum: num(data.daily.precipitation_sum?.[i]),
         sunrise: isoTime(data.daily.sunrise?.[i]),
         sunset: isoTime(data.daily.sunset?.[i]),
-        uv: data.daily.uv_index_max?.[i] ?? 0,
+        uv: num(data.daily.uv_index_max?.[i]),
         code: data.daily.weather_code[i]
       }))
     };

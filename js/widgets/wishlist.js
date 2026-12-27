@@ -196,9 +196,8 @@ function renderWishlist() {
   let total = 0;
   const prioTotals = { 0: 0, 1: 0, 2: 0, 3: 0 };
   const rows = items.map(item => {
-    const id = escapeHtml(item.id);
-    const qty = item.quantity || 1;
-    const prio = item.prio || 0;
+    const qty = Math.max(1, parseInt(item.quantity, 10) || 1);
+    const prio = [0, 1, 2, 3].includes(Number(item.prio)) ? Number(item.prio) : 0;
     if (!item.is_purchased) {
       const val = parsePrice(item.price);
       if (!isNaN(val)) { total += val * qty; prioTotals[prio] += val * qty; }
@@ -208,19 +207,19 @@ function renderWishlist() {
     const link = safeUrl(item.url);
     return `
       <div class="list-item wish-item ${item.is_purchased ? 'done' : ''} ${isNewItem('wishlist', item.id) ? 'is-new' : ''} ${lastToggled === String(item.id) ? 'pop' : ''}">
-        ${checkHtml(item.is_purchased, `toggleWish('${id}')`, 'Als gekauft markieren')}
+        ${checkHtml(item.is_purchased, 'wish-toggle', item.id, 'Als gekauft markieren')}
         ${img ? `<img class="wish-thumb" src="${escapeHtml(img)}" alt="" loading="lazy" />` : ''}
-        <div class="item-content clickable" onclick="openEditModal('wishlist','${id}')">
+        <div class="item-content clickable" ${doAttrs('edit', item.id, 'wishlist')}>
           <div class="item-title truncate">${escapeHtml(item.title)}</div>
           <div class="item-sub truncate">${info}</div>
         </div>
         <div class="item-actions">
-          <select class="prio-select prio-${prio}" onchange="updateWishPrio('${id}', this.value)" aria-label="Priorität">
+          <select class="prio-select prio-${prio}" ${doAttrs('wish-prio', item.id)} aria-label="Priorität">
             ${[0, 1, 2, 3].map(p => `<option value="${p}" ${p === prio ? 'selected' : ''}>${p ? 'Prio ' + p : 'Prio'}</option>`).join('')}
           </select>
-          ${link ? `<button class="icon-btn" data-url="${escapeHtml(link)}" onclick="window.open(this.dataset.url, '_blank', 'noopener')" aria-label="Link öffnen">${icon('external-link', 'sm')}</button>` : ''}
-          ${stepperHtml(qty, 'updateWishQuantity', id)}
-          ${deleteBtnHtml(`deleteWish('${id}')`)}
+          ${link ? `<button class="icon-btn" ${openUrlBtnAttrs(link)} aria-label="Link öffnen">${icon('external-link', 'sm')}</button>` : ''}
+          ${stepperHtml(qty, 'wish-qty', item.id)}
+          ${deleteBtnHtml('wish-delete', item.id)}
         </div>
       </div>`;
   }).join('');
@@ -235,6 +234,11 @@ function renderWishlist() {
   primeList('wishlist');
   refreshIcons();
 }
+
+registerAction('wish-toggle', id => toggleWish(id));
+registerAction('wish-prio', (id, arg, el) => updateWishPrio(id, el.value));
+registerAction('wish-qty', (id, delta) => updateWishQuantity(id, Number(delta)));
+registerAction('wish-delete', id => deleteWish(id));
 
 function toggleWish(id) {
   const item = wishlistStore.find(id);
@@ -254,8 +258,9 @@ function updateWishPrio(id, newPrio) {
 function updateWishQuantity(id, delta) {
   const item = wishlistStore.find(id);
   if (!item) return;
-  const cur = item.quantity || 1;
-  const next = Math.max(1, cur + delta);
+  const cur = parseInt(item.quantity, 10) || 1;
+  const d = delta === 1 || delta === -1 ? delta : 0;
+  const next = Math.max(1, cur + d);
   if (next !== cur) wishlistStore.patch(id, { quantity: next });
 }
 

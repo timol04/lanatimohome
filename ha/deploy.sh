@@ -11,27 +11,40 @@
 # ============================================================
 set -euo pipefail
 
+# Alles steckt in Funktionen und läuft erst ganz unten: bash liest das Skript so vollständig ein,
+# bevor «git checkout» diese Datei durch die neue Version ersetzt.
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET="${TARGET:-/config/www/lanatimo}"
 BRANCH="${BRANCH:-main}"
 
-cd "$REPO"
-echo "Hole $BRANCH …"
-git fetch -q origin "$BRANCH"
-git checkout -q -B "$BRANCH" "origin/$BRANCH"
-VERSION="$(git rev-parse --short HEAD)"
+update_repo() {
+  cd "$REPO"
+  echo "Hole $BRANCH …"
+  git fetch -q origin "$BRANCH"
+  git checkout -q -B "$BRANCH" "origin/$BRANCH"
+  # Mit der eben geholten (evtl. neuen) Version dieses Skripts weitermachen
+  LTH_DEPLOY_COPY=1 exec bash "$REPO/ha/deploy.sh"
+}
 
-# Erst in einen Zwischenordner, dann austauschen: so ist die App nie halb kopiert
-STAGE="$(mktemp -d)"
-cp -R lanatimo-panel.js styles.css js assets "$STAGE"/
-printf '{ "v": "%s" }\n' "$VERSION" > "$STAGE/version.json"
-chmod -R a+rX "$STAGE"
+copy_app() {
+  cd "$REPO"
+  VERSION="$(git rev-parse --short HEAD)"
 
-mkdir -p "$(dirname "$TARGET")"
-rm -rf "$TARGET.alt"
-[ -d "$TARGET" ] && mv "$TARGET" "$TARGET.alt"
-mv "$STAGE" "$TARGET"
-rm -rf "$TARGET.alt"
+  # Erst in einen Zwischenordner, dann austauschen: so ist die App nie halb kopiert
+  STAGE="$(mktemp -d)"
+  cp -R lanatimo-panel.js styles.css js assets vendor fonts "$STAGE"/
+  printf '{ "v": "%s" }\n' "$VERSION" > "$STAGE/version.json"
+  chmod -R a+rX "$STAGE"
 
-echo "Fertig: Version $VERSION in $TARGET"
-echo "Im Panel oben rechts auf «Neu laden» tippen."
+  mkdir -p "$(dirname "$TARGET")"
+  rm -rf "$TARGET.alt"
+  if [ -d "$TARGET" ]; then mv "$TARGET" "$TARGET.alt"; fi
+  mv "$STAGE" "$TARGET"
+  rm -rf "$TARGET.alt"
+
+  echo "Fertig: Version $VERSION in $TARGET"
+  echo "Im Panel oben rechts auf «Neu laden» tippen."
+}
+
+if [ "${LTH_DEPLOY_COPY:-}" = 1 ]; then copy_app; else update_repo; fi
+exit 0

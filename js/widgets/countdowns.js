@@ -54,17 +54,16 @@ function openCountdowns() {
 }
 
 function countdownRowHtml(item) {
-  const id = escapeHtml(item.id);
   const date = parseIsoDate(item.date);
   const days = daysUntil(date);
   return `
     <div class="list-item ${days < 0 ? 'done' : ''} ${isNewItem('countdown', item.id) ? 'is-new' : ''}">
       <div class="count-badge ${days === 0 ? 'is-today' : ''}">${days < 0 ? icon('check', 'sm') : days === 0 ? icon('party-popper', 'sm') : days}</div>
-      <div class="item-content clickable" onclick="openEditModal('countdown','${id}')">
+      <div class="item-content clickable" ${doAttrs('edit', item.id, 'countdown')}>
         <div class="item-title">${escapeHtml(item.title)}</div>
         <div class="item-sub">${date.toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })} · ${countdownText(days)}</div>
       </div>
-      <div class="item-actions">${deleteBtnHtml(`deleteCountdown('${id}')`)}</div>
+      <div class="item-actions">${deleteBtnHtml('countdown-delete', item.id)}</div>
     </div>`;
 }
 
@@ -97,6 +96,8 @@ async function addCountdown() {
   titleEl.value = '';
   dateEl.value = '';
 }
+
+registerAction('countdown-delete', id => deleteCountdown(id));
 
 function deleteCountdown(id) {
   countdownStore.remove(id, 'Countdown');

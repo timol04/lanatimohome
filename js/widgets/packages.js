@@ -66,22 +66,21 @@ function renderPackagesList() {
   }
   const sorted = [...items.filter(i => !i.is_delivered), ...items.filter(i => i.is_delivered)];
   list.innerHTML = sorted.map(item => {
-    const id = escapeHtml(item.id);
     const courier = COURIERS[item.courier] || COURIERS.andere;
     const tn = item.tracking_number ? encodeURIComponent(item.tracking_number) : '';
     const trackUrl = tn && courier.url ? courier.url(tn) : '';
     let trackBtn = '';
-    if (trackUrl) trackBtn = `<button class="pill-btn" data-url="${escapeHtml(trackUrl)}" onclick="event.stopPropagation(); window.open(this.dataset.url, '_blank', 'noopener')">${icon('external-link', 'xs')}<span>Verfolgen</span></button>`;
-    else if (item.tracking_number) trackBtn = `<button class="pill-btn" onclick="event.stopPropagation(); copyTracking('${id}')">${icon('copy', 'xs')}<span>Kopieren</span></button>`;
+    if (trackUrl) trackBtn = `<button class="pill-btn" ${openUrlBtnAttrs(trackUrl)}>${icon('external-link', 'xs')}<span>Verfolgen</span></button>`;
+    else if (item.tracking_number) trackBtn = `<button class="pill-btn" ${doAttrs('package-copy', item.id)}>${icon('copy', 'xs')}<span>Kopieren</span></button>`;
     const meta = [courier.label, item.tracking_number, formatUserName(item.author)].filter(Boolean).map(escapeHtml).join(' · ');
     return `
       <div class="list-item ${item.is_delivered ? 'done' : ''} ${isNewItem('packages', item.id) ? 'is-new' : ''} ${lastToggled === String(item.id) ? 'pop' : ''}">
-        ${checkHtml(item.is_delivered, `togglePackage('${id}')`, 'Als erhalten markieren')}
-        <div class="item-content clickable" onclick="openEditModal('packages','${id}')">
+        ${checkHtml(item.is_delivered, 'package-toggle', item.id, 'Als erhalten markieren')}
+        <div class="item-content clickable" ${doAttrs('edit', item.id, 'packages')}>
           <div class="item-title">${escapeHtml(item.title)}</div>
           <div class="item-sub">${meta}</div>
         </div>
-        <div class="item-actions">${trackBtn}${deleteBtnHtml(`deletePackage('${id}')`)}</div>
+        <div class="item-actions">${trackBtn}${deleteBtnHtml('package-delete', item.id)}</div>
       </div>`;
   }).join('');
   primeList('packages');
@@ -99,6 +98,10 @@ async function addPackage() {
   titleInput.value = '';
   trackInput.value = '';
 }
+
+registerAction('package-toggle', id => togglePackage(id));
+registerAction('package-copy', id => copyTracking(id));
+registerAction('package-delete', id => deletePackage(id));
 
 function togglePackage(id) {
   const item = packagesStore.find(id);

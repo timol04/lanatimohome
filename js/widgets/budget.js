@@ -113,7 +113,7 @@ function renderBudgetList() {
     html += items.map(item => {
       const sub = [item.category, BUDGET_INTERVALS[item.interval]].filter(Boolean).map(escapeHtml).join(' · ');
       return `
-        <div class="list-item clickable ${isNewItem('budget', item.id) ? 'is-new' : ''}" onclick="openBudgetModal('${escapeHtml(item.id)}')">
+        <div class="list-item clickable ${isNewItem('budget', item.id) ? 'is-new' : ''}" ${doAttrs('budget-edit', item.id)}>
           <div class="item-content">
             <div class="item-title">${escapeHtml(item.title)}</div>
             <div class="item-sub">${sub}</div>
@@ -134,6 +134,8 @@ const BUDGET_FIELDS = [
   { k: 'interval', label: 'Wie oft?', type: 'segmented', options: BUDGET_INTERVALS },
   { k: 'category', label: 'Kategorie', optional: true, placeholder: 'z.B. Wohnen' }
 ];
+
+registerAction('budget-edit', id => openBudgetModal(id));
 
 function openBudgetModal(id) {
   const item = id === null ? null : budgetStore.find(id);

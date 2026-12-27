@@ -6,11 +6,15 @@
    index.html lädt dieselben Dateien als <script>-Tags: dort mitpflegen.
    ============================================================ */
 
+// Bibliotheken liegen lokal in vendor/ (Herkunft und Prüfsummen: vendor/README.md)
 self.LTH_LIBS = [
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js',
-  'https://unpkg.com/lucide@1.48.0',
-  'https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js'
+  'vendor/supabase-2.117.2.js',
+  'vendor/lucide-1.48.0.min.js',
+  'vendor/sortable-1.15.7.min.js'
 ];
+
+// Content-Security-Policy. Steht gleich in index.html (meta), das HA-Panel setzt sie über lanatimo-panel.js.
+self.LTH_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://byzlrafovhigellwnyay.supabase.co wss://byzlrafovhigellwnyay.supabase.co https://api.open-meteo.com https://transport.opendata.ch https://corsproxy.io https://api.allorigins.win; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'";
 
 self.LTH_FILES = [
   'js/config.js',
