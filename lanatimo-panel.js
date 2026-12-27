@@ -67,7 +67,7 @@ async function appVersion() {
 let bootPromise = null;
 async function boot() {
   const q = '?v=' + encodeURIComponent(await appVersion());
-  const url = path => new URL(path + q, BASE).href;
+  const url = path => (/^https?:/.test(path) ? path : new URL(path + q, BASE).href);
 
   document.documentElement.lang = 'de';
   document.documentElement.classList.add('in-ha');   // styles.css: keine doppelten Ränder für Notch/Home-Leiste
@@ -78,16 +78,8 @@ async function boot() {
 
   await addScript(url('js/files.js'));
 
-  // Ab hier gilt dieselbe Sicherheitsregel wie auf GitHub Pages: nur Skripte von diesem Server,
-  // Verbindungen nur zu den bekannten Diensten. HA selbst läuft im Elternfenster und ist nicht betroffen.
-  const csp = document.createElement('meta');
-  csp.httpEquiv = 'Content-Security-Policy';
-  csp.content = self.LTH_CSP;
-  document.head.prepend(csp);
-  const ref = document.createElement('meta');
-  ref.name = 'referrer';
-  ref.content = 'no-referrer';
-  document.head.prepend(ref);
+  // Ab hier gilt dieselbe Sicherheitsregel wie auf GitHub Pages (setzt js/files.js): nur Skripte von
+  // diesem Server, Verbindungen nur zu den bekannten Diensten. HA selbst im Elternfenster ist nicht betroffen.
 
   await addCss(url('styles.css'));
   for (const lib of self.LTH_LIBS) await addScript(url(lib));
