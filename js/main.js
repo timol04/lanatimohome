@@ -3,7 +3,11 @@
    Start der App und Login
    ============================================================ */
 
-document.addEventListener('DOMContentLoaded', async () => {
+// Start der App. Auf GitHub Pages bei DOMContentLoaded, in Home Assistant ruft
+// lanatimo-panel.js die Funktion auf (auch erneut, wenn HA das Panel neu einhängt).
+let authListening = false;
+
+async function startApp() {
   const savedTheme = localStorage.getItem('theme');
   if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
 
@@ -18,6 +22,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Nur auf echtes Ein-/Ausloggen reagieren. Token-Refreshes (ca. stündlich) würden
   // sonst das ganze Dashboard neu aufbauen und offene Ansichten schliessen.
+  if (authListening) return;
+  authListening = true;
   db.auth.onAuthStateChange((event, session) => {
     const wasLoggedIn = !!currentUser;
     currentUser = session?.user ?? null;
@@ -29,10 +35,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  if ('serviceWorker' in navigator) {
+  // Service Worker nur auf GitHub Pages. HA hat einen eigenen, und ohne HTTPS gibt es ohnehin keinen.
+  if (!IN_HA && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW:', err));
   }
-});
+}
+
+if (!IN_HA) document.addEventListener('DOMContentLoaded', startApp);
 
 function showLoginScreen() {
   stopDashboard();

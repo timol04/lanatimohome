@@ -322,6 +322,9 @@ body::before {
 .header-weather svg { color: var(--c-weather); }
 .header-time, .header-date, .header-weather { text-shadow: 0 1px 10px rgba(0, 0, 0, 0.18); }
 .header-tools { grid-area: tools; display: flex; align-items: center; gap: 8px; }
+/* Menü-Knopf nur im Home-Assistant-Panel und nur in schmaler Ansicht (sonst ist die HA-Seitenleiste sichtbar) */
+.ha-menu-btn { display: none; }
+body.ha-narrow .ha-menu-btn { display: inline-flex; }
 .header-tools .icon-btn-round {
   background: var(--glass-bg); border: 1px solid var(--glass-border);
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);

@@ -1,4 +1,6 @@
-const CACHE = 'lanatimohome-v20';
+const CACHE = 'lanatimohome-v21';
+// Liste der App-Skripte steht in js/files.js (wird auch vom Home-Assistant-Panel genutzt)
+importScripts('js/files.js');
 // Relative Pfade, damit es auch unter /lanatimohome/ auf GitHub Pages funktioniert
 const ASSETS = [
   './',
@@ -6,25 +8,8 @@ const ASSETS = [
   './styles.css',
   './assets/hintergrund.jpg',
   './manifest.json',
-  './js/config.js',
-  './js/core.js',
-  './js/edit.js',
-  './js/dashboard.js',
-  './js/screensaver.js',
-  './js/main.js',
-  './js/widgets/shopping.js',
-  './js/widgets/todo.js',
-  './js/widgets/info.js',
-  './js/widgets/countdowns.js',
-  './js/widgets/notes.js',
-  './js/widgets/food.js',
-  './js/widgets/recipes.js',
-  './js/widgets/chores.js',
-  './js/widgets/packages.js',
-  './js/widgets/wishlist.js',
-  './js/widgets/budget.js',
-  './js/trash-calendar.js',
-  './js/widgets/trash.js'
+  './js/files.js',
+  ...self.LTH_FILES.map(f => './' + f)
 ];
 
 self.addEventListener('install', e => {

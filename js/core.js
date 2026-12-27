@@ -7,6 +7,10 @@
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 let currentUser = null;
 
+// Läuft die App als Panel in Home Assistant? lanatimo-panel.js setzt window.LTH vor allen App-Skripten.
+// Auf GitHub Pages gibt es window.LTH nicht.
+const IN_HA = window.LTH?.env === 'ha';
+
 // ── Kleine Helfer ─────────────────────────────────────────────
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -246,11 +250,16 @@ async function saveWithFeedback(btn, work, okLabel = 'Gespeichert', toastMsg = o
 let navDepth = 0;
 let suppressPop = 0;
 
+// In Home Assistant läuft die App in einem iframe. Dort springt "Zurück" im Verlauf auf die
+// vorherige HA-Seite und entfernt das Panel (Machbarkeitstest Dez. 2026). Darum im Panel
+// keinen Verlauf nutzen; geschlossen wird mit Knopf, Escape oder Wischen vom linken Rand.
 function pushNav() {
+  if (IN_HA) return;
   history.pushState({ lth: Date.now() }, '');
   navDepth++;
 }
 function popNav(n = 1) {
+  if (IN_HA) return;
   n = Math.min(n, navDepth);
   if (n <= 0) return;
   navDepth -= n;
@@ -268,6 +277,28 @@ document.addEventListener('keydown', e => {
   if (isModalOpen()) closeModal();
   else if (isOverlayOpen()) closeOverlay();
 });
+
+// Nur im Panel: vom linken Rand nach rechts wischen schliesst Popup bzw. Detailansicht
+// (ersetzt dort die Zurück-Geste des Browsers)
+const EDGE_BACK_PX = 28, EDGE_BACK_MIN = 70;
+if (IN_HA) {
+  let edgeStart = null;
+  document.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    edgeStart = (e.touches.length === 1 && t.clientX <= EDGE_BACK_PX && (isModalOpen() || isOverlayOpen()))
+      ? { x: t.clientX, y: t.clientY } : null;
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!edgeStart) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - edgeStart.x, dy = Math.abs(t.clientY - edgeStart.y);
+    edgeStart = null;
+    if (dx < EDGE_BACK_MIN || dy > dx) return;
+    haptic(5);
+    if (isModalOpen()) closeModal();
+    else if (isOverlayOpen()) closeOverlay();
+  }, { passive: true });
+}
 
 // ── Detailansicht (Overlay) ──────────────────────────────────
 let currentOverlay = null; // Schlüssel der offenen Ansicht, z.B. 'shopping'

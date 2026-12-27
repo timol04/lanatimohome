@@ -19,6 +19,7 @@ function showDashboard() {
       </div>
       <div class="tram-board glass" id="tram-board">${tramTitleHtml()}</div>
       <div class="header-tools">
+        ${IN_HA ? `<button class="icon-btn icon-btn-round ha-menu-btn" onclick="window.LTH.toggleMenu()" title="Home Assistant" aria-label="Home-Assistant-Menü öffnen">${icon('menu', 'xs')}</button>` : ''}
         <button class="icon-btn icon-btn-round" onclick="reloadApp()" title="Neu laden" aria-label="Neu laden">${icon('refresh-cw', 'xs')}</button>
         <button class="icon-btn icon-btn-round" onclick="toggleTheme()" title="Hell/Dunkel" aria-label="Hell/Dunkel wechseln">${icon(currentTheme() === 'light' ? 'moon' : 'sun', 'xs', 'theme-icon')}</button>
         <button class="icon-btn icon-btn-round" onclick="event.stopPropagation(); startScreensaver()" title="Screensaver starten" aria-label="Screensaver starten">${icon('image', 'xs')}</button>
@@ -72,7 +73,9 @@ function stopDashboard() {
 
 function reloadApp() {
   flushDeletes();
-  window.location.reload();
+  // Im Panel die ganze HA-Seite neu laden (lädt auch die neuste Version der App)
+  if (IN_HA) window.top.location.reload();
+  else window.location.reload();
 }
 
 // ── Daten laden & neu synchronisieren ────────────────────────
