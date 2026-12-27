@@ -10,6 +10,8 @@ let currentUser = null;
 // Läuft die App als Panel in Home Assistant? lanatimo-panel.js setzt window.LTH vor allen App-Skripten.
 // Auf GitHub Pages gibt es window.LTH nicht.
 const IN_HA = window.LTH?.env === 'ha';
+// styles.css: im Panel keine doppelten Ränder für Notch/Home-Leiste (die HA-App lässt sie schon frei)
+if (IN_HA) document.documentElement.classList.add('in-ha');
 
 // ── Kleine Helfer ─────────────────────────────────────────────
 const $ = (sel, root = document) => root.querySelector(sel);
