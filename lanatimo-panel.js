@@ -70,6 +70,7 @@ async function boot() {
   const url = path => new URL(path + q, BASE).href;
 
   document.documentElement.lang = 'de';
+  document.documentElement.classList.add('in-ha');   // styles.css: keine doppelten Ränder für Notch/Home-Leiste
   try {
     const t = localStorage.getItem('theme');
     if (t) document.documentElement.setAttribute('data-theme', t);
