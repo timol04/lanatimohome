@@ -10,7 +10,8 @@
 self.LTH_LIBS = [
   'vendor/supabase-2.117.2.js',
   'vendor/lucide-1.48.0.min.js',
-  'vendor/sortable-1.15.7.min.js'
+  'vendor/sortable-1.15.7.min.js',
+  'vendor/qrcode-generator-2.0.4.js'
 ];
 
 // Im HA-Panel absolute Adressen (mit Version) liefern. Grund: Browser und HA-App behalten
