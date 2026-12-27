@@ -36,12 +36,16 @@ async function assertPublicUrl(u: URL): Promise<void> {
   }
   if (/^[\d.]+$/.test(host)) { if (isPrivateIPv4(host)) throw new Error('Interne Adresse nicht erlaubt'); return; }
   if (host.includes(':')) { if (isPrivateIPv6(host)) throw new Error('Interne Adresse nicht erlaubt'); return; }
-  const [v4, v6] = await Promise.all([
-    Deno.resolveDns(host, 'A').catch(() => [] as string[]),
-    Deno.resolveDns(host, 'AAAA').catch(() => [] as string[])
-  ]);
-  if (!v4.length && !v6.length) throw new Error('Adresse nicht gefunden');
+  // DNS prüfen. Falls die Laufzeit keine DNS-Abfrage erlaubt, bleibt es bei der Namensprüfung oben
+  // und bei der Prüfung von IP-Adressen, die direkt im Link stehen.
+  let unsupported = 0;
+  const lookup = async (type: 'A' | 'AAAA'): Promise<string[]> => {
+    try { return await Deno.resolveDns(host, type); }
+    catch (e) { if (e?.name !== 'NotFound') unsupported++; return []; }
+  };
+  const [v4, v6] = await Promise.all([lookup('A'), lookup('AAAA')]);
   if (v4.some(isPrivateIPv4) || v6.some(isPrivateIPv6)) throw new Error('Interne Adresse nicht erlaubt');
+  if (!v4.length && !v6.length && unsupported === 0) throw new Error('Adresse nicht gefunden');
 }
 // fetch mit eigener Weiterleitungs-Verfolgung (max. 5), Zeitlimit 10 s
 async function safeFetch(start: string, init: RequestInit): Promise<Response> {
