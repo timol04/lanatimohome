@@ -20,7 +20,10 @@ index.html            Lädt Bibliotheken und die App-Dateien (Reihenfolge wichti
 styles.css            Design-System: Farben, Grössen-Skala, Milchglas, Bausteine, Animationen
 assets/hintergrund.jpg  Hintergrundbild des Homescreens (später Fotos aus dem Album)
 sw.js                 Service Worker (offline-fähig, immer zuerst Netz)
-js/files.js           Liste aller Bibliotheken und App-Skripte (für sw.js und das HA-Panel)
+js/files.js           Liste aller Bibliotheken und App-Skripte (für sw.js und das HA-Panel) und die Sicherheitsregel (CSP)
+js/theme-early.js     Setzt Hell/Dunkel vor dem ersten Zeichnen
+vendor/               Bibliotheken lokal (Supabase, Lucide, Sortable), Herkunft und Prüfsummen in vendor/README.md
+fonts/                Schrift Inter lokal (keine Anfrage an Google)
 js/config.js          Feste Einstellungen: Supabase, Namen, Anbieter, Haltestelle, Zeiten
 js/core.js            Grundbausteine: Daten-Baustein (createStore), Hinweise mit Rückgängig,
                       Detailansicht, Popups, Formularfelder, Hilfsfunktionen
@@ -51,6 +54,17 @@ supabase/             Datenbank-Schema, SQL-Skripte und Edge Function (Link-Scan
 2. In `index.html` vor `js/edit.js` einbinden und in `js/files.js` an derselben Stelle ergänzen.
 3. Farbe `--c-mein` in `styles.css` definieren.
 4. Tabelle in Supabase anlegen (Policy und Realtime wie in `supabase/schema.sql`).
+
+### Knöpfe und Aktionen (Sicherheit)
+Kein `onclick="…"` im HTML. Knöpfe bekommen `data-do` (Aktion), `data-id` und optional `data-arg`,
+ein zentraler Verteiler in `js/core.js` ruft die registrierte Funktion auf:
+```js
+registerAction('mein-delete', id => deleteMein(id));
+html += `<button ${doAttrs('mein-delete', item.id)}>…</button>`;
+```
+So kann ein Text oder eine ID aus der Datenbank nie als Code laufen. Die Content-Security-Policy
+(in `index.html` und `js/files.js`, beide gleich halten) erlaubt nur Skripte von der eigenen Adresse;
+ein Inline-Handler würde gar nicht mehr ausgeführt. Neue externe Dienste in `connect-src` ergänzen.
 
 `createStore` übernimmt Laden, Live-Synchronisation, Ändern mit Fehleranzeige (`store.patch`),
 Hinzufügen (`store.insert`) und Löschen mit «Rückgängig» (`store.remove`).

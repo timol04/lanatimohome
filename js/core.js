@@ -628,19 +628,58 @@ function resetListMemory(listKey) {
 let lastToggled = null;
 function markToggled(id) { lastToggled = String(id); setTimeout(() => { if (lastToggled === String(id)) lastToggled = null; }, 600); }
 
-function checkHtml(done, onclick, label = 'Abhaken') {
-  return `<button class="check ${done ? 'is-done' : ''}" onclick="${onclick}" aria-label="${label}" aria-pressed="${done}">${icon('check', 'xs')}</button>`;
+// ── Aktionen (Klick-Verteiler) ───────────────────────────────
+// Statt onclick="…('id')" im HTML: Knöpfe tragen data-do="name" und data-id="…" (nur Daten, escaped).
+// Ein einziger Listener ruft die angemeldete Funktion auf. So landet nie Text aus der Datenbank
+// in ausführbarem JavaScript, und eine Content-Security-Policy ohne 'unsafe-inline' ist möglich.
+const ACTIONS = new Map();
+function registerAction(name, fn) {
+  ACTIONS.set(name, fn);
 }
-function deleteBtnHtml(onclick, label = 'Löschen') {
-  return `<button class="icon-btn item-delete" onclick="event.stopPropagation(); ${onclick}" aria-label="${label}">${icon('trash-2', 'sm')}</button>`;
+// Attribute für einen Knopf: doAttrs('shopping-toggle', item.id) oder mit Zusatzwert doAttrs('edit', id, 'todo')
+function doAttrs(action, id = '', arg) {
+  return `data-do="${escapeHtml(action)}" data-id="${escapeHtml(id)}"${arg === undefined ? '' : ` data-arg="${escapeHtml(arg)}"`}`;
 }
-function stepperHtml(qty, fnName, id) {
-  return `<div class="stepper" onclick="event.stopPropagation()">
-    <button onclick="${fnName}('${id}', -1)" aria-label="Weniger" ${qty <= 1 ? 'disabled' : ''}>${icon('minus', 'xs')}</button>
-    <span>${qty}</span>
-    <button onclick="${fnName}('${id}', 1)" aria-label="Mehr">${icon('plus', 'xs')}</button>
+function runAction(el, e) {
+  const fn = ACTIONS.get(el.dataset.do);
+  if (!fn) { console.warn('Unbekannte Aktion', el.dataset.do); return; }
+  fn(el.dataset.id ?? '', el.dataset.arg, el, e);
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest?.('[data-do]');
+  if (!el || el.tagName === 'SELECT' || el.disabled) return;
+  runAction(el, e);
+});
+document.addEventListener('change', e => {
+  const el = e.target.closest?.('select[data-do]');
+  if (el) runAction(el, e);
+});
+
+function checkHtml(done, action, id, label = 'Abhaken') {
+  return `<button class="check ${done ? 'is-done' : ''}" ${doAttrs(action, id)} aria-label="${escapeHtml(label)}" aria-pressed="${done ? 'true' : 'false'}">${icon('check', 'xs')}</button>`;
+}
+function deleteBtnHtml(action, id, label = 'Löschen') {
+  return `<button class="icon-btn item-delete" ${doAttrs(action, id)} aria-label="${escapeHtml(label)}">${icon('trash-2', 'sm')}</button>`;
+}
+// action wird mit (id, '-1' | '1') aufgerufen
+function stepperHtml(qty, action, id) {
+  const n = Math.max(1, parseInt(qty, 10) || 1);
+  return `<div class="stepper">
+    <button ${doAttrs(action, id, -1)} aria-label="Weniger" ${n <= 1 ? 'disabled' : ''}>${icon('minus', 'xs')}</button>
+    <span>${n}</span>
+    <button ${doAttrs(action, id, 1)} aria-label="Mehr">${icon('plus', 'xs')}</button>
   </div>`;
 }
+// Externen Link öffnen: Adresse steht nur als Daten im Knopf und wird beim Öffnen nochmals geprüft
+function openUrlBtnAttrs(url) {
+  return `data-do="open-url" data-url="${escapeHtml(safeUrl(url))}"`;
+}
+registerAction('open-url', (id, arg, el) => {
+  const url = safeUrl(el.dataset.url);
+  if (url) window.open(url, '_blank', 'noopener,noreferrer');
+});
+// Bearbeiten-Popup (js/edit.js): data-arg = Listen-Schlüssel
+registerAction('edit', (id, kind) => openEditModal(kind, id));
 function clearDoneBtnHtml(id, label, count) {
   return `<button id="${id}" class="pill-btn" ${count ? '' : 'hidden'}>${icon('trash-2', 'xs')}<span>${escapeHtml(label)}</span></button>`;
 }

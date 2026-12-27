@@ -5,6 +5,61 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// --- Schutz gegen Anfragen ins interne Netz (SSRF) ---------------------------------
+// Die Function holt fremde Seiten ab. Ohne Prüfung könnte ein Link auf interne Adressen
+// (localhost, 10.x, 169.254.x Metadaten-Dienst usw.) zeigen. Darum: Name auflösen, jede
+// Adresse prüfen, Weiterleitungen selbst verfolgen und jede Station erneut prüfen.
+function isPrivateIPv4(ip: string): boolean {
+  const p = ip.split('.').map(Number);
+  if (p.length !== 4 || p.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+  const [a, b] = p;
+  return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) ||
+    (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+    (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19)) || a >= 224;
+}
+function isPrivateIPv6(ip: string): boolean {
+  const x = ip.toLowerCase().replace(/^\[|\]$/g, '');
+  if (x === '::' || x === '::1') return true;
+  const v4 = x.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+  if (v4) return isPrivateIPv4(v4[1]);
+  if (x.startsWith('::ffff:') || x.startsWith('64:ff9b:')) return true;
+  return /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(x);
+}
+async function assertPublicUrl(u: URL): Promise<void> {
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('Ungültige URL');
+  if (u.username || u.password) throw new Error('Ungültige URL');
+  if (u.port && !['80', '443', '8080', '8443'].includes(u.port)) throw new Error('Port nicht erlaubt');
+  const host = u.hostname.toLowerCase().replace(/\.$/, '');
+  if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') ||
+      host.endsWith('.internal') || host.endsWith('.lan') || host.endsWith('.home.arpa') || !host.includes('.') && !host.includes(':')) {
+    throw new Error('Interne Adresse nicht erlaubt');
+  }
+  if (/^[\d.]+$/.test(host)) { if (isPrivateIPv4(host)) throw new Error('Interne Adresse nicht erlaubt'); return; }
+  if (host.includes(':')) { if (isPrivateIPv6(host)) throw new Error('Interne Adresse nicht erlaubt'); return; }
+  const [v4, v6] = await Promise.all([
+    Deno.resolveDns(host, 'A').catch(() => [] as string[]),
+    Deno.resolveDns(host, 'AAAA').catch(() => [] as string[])
+  ]);
+  if (!v4.length && !v6.length) throw new Error('Adresse nicht gefunden');
+  if (v4.some(isPrivateIPv4) || v6.some(isPrivateIPv6)) throw new Error('Interne Adresse nicht erlaubt');
+}
+// fetch mit eigener Weiterleitungs-Verfolgung (max. 5), Zeitlimit 10 s
+async function safeFetch(start: string, init: RequestInit): Promise<Response> {
+  let current = new URL(start);
+  for (let hop = 0; hop <= 5; hop++) {
+    await assertPublicUrl(current);
+    const res = await fetch(current.href, { ...init, redirect: 'manual', signal: AbortSignal.timeout(10_000) });
+    const loc = res.headers.get('location');
+    if (res.status >= 300 && res.status < 400 && loc) {
+      await res.body?.cancel();
+      current = new URL(loc, current);
+      continue;
+    }
+    return res;
+  }
+  throw new Error('Zu viele Weiterleitungen');
+}
+
 serve(async (req) => {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
@@ -34,12 +89,13 @@ serve(async (req) => {
     let parsed: URL;
     try { parsed = new URL(url); } catch { return jsonError('Ungültige URL', 400); }
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return jsonError('Ungültige URL', 400);
+    try { await assertPublicUrl(parsed); } catch (e) { return jsonError(e.message, 400); }
 
     let html = '';
     let microlinkData = null;
     
     // 1. Direkter Fetch
-    const response = await fetch(url, {
+    const response = await safeFetch(parsed.href, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Accept-Language': 'de-CH,de;q=0.9,en;q=0.8'
@@ -160,6 +216,8 @@ serve(async (req) => {
         image = urlObj.origin + image;
       } catch(e) {}
     }
+
+    if (image && !/^https?:\/\//i.test(image)) image = '';
 
     return new Response(JSON.stringify({
       title,

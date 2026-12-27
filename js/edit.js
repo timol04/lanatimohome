@@ -75,6 +75,7 @@ const EDIT_CONFIG = {
 };
 
 function openEditModal(key, id) {
+  if (!Object.hasOwn(EDIT_CONFIG, key)) return;
   const cfg = EDIT_CONFIG[key];
   const store = cfg.store();
   const item = store.find(id);

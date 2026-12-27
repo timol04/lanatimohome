@@ -63,7 +63,6 @@ function renderNotesList() {
   }
   const me = userKey();
   list.innerHTML = notesStore.items.map(item => {
-    const id = escapeHtml(item.id);
     const date = new Date(item.created_at).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     return `
       <div class="note-card ${isNewItem('notes', item.id) ? 'is-new' : ''}">
@@ -71,10 +70,10 @@ function renderNotesList() {
           <strong class="${item.author === me ? 'is-me' : ''}">${escapeHtml(formatUserName(item.author))}</strong>
           <div class="note-meta">
             <span>${date}</span>
-            ${deleteBtnHtml(`deleteNoteItem('${id}')`)}
+            ${deleteBtnHtml('note-delete', item.id)}
           </div>
         </div>
-        <div class="note-body clickable" onclick="openEditModal('notes','${id}')">${escapeHtml(item.text)}</div>
+        <div class="note-body clickable" ${doAttrs('edit', item.id, 'notes')}>${escapeHtml(item.text)}</div>
       </div>`;
   }).join('');
   primeList('notes');
@@ -89,6 +88,8 @@ async function addNoteItem() {
   if (!ok) return;
   input.value = '';
 }
+
+registerAction('note-delete', id => deleteNoteItem(id));
 
 function deleteNoteItem(id) {
   notesStore.remove(id, 'Notiz');

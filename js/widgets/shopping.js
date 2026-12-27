@@ -108,7 +108,6 @@ function renderShoppingList() {
 }
 
 function shoppingRowHtml(item) {
-  const id = escapeHtml(item.id);
   let content;
   if (isMenuItem(item)) {
     const ingredients = String(item.text).split('\nZutaten: ')[1] || 'Keine Zutaten angegeben';
@@ -119,11 +118,11 @@ function shoppingRowHtml(item) {
   }
   return `
     <div class="list-item ${item.is_done ? 'done' : ''} ${isNewItem('shopping', item.id) ? 'is-new' : ''} ${lastToggled === String(item.id) ? 'pop' : ''}">
-      ${checkHtml(item.is_done, `toggleShoppingItem('${id}')`)}
-      <div class="item-content clickable" onclick="openEditModal('shopping','${id}')">${content}</div>
+      ${checkHtml(item.is_done, 'shopping-toggle', item.id)}
+      <div class="item-content clickable" ${doAttrs('edit', item.id, 'shopping')}>${content}</div>
       <div class="item-actions">
-        ${stepperHtml(item.quantity || 1, 'updateShoppingQuantity', id)}
-        ${deleteBtnHtml(`deleteShoppingItem('${id}')`)}
+        ${stepperHtml(item.quantity || 1, 'shopping-qty', item.id)}
+        ${deleteBtnHtml('shopping-delete', item.id)}
       </div>
     </div>`;
 }
@@ -176,6 +175,10 @@ async function addShoppingItem() {
   input.focus();
 }
 
+registerAction('shopping-toggle', id => toggleShoppingItem(id));
+registerAction('shopping-qty', (id, delta) => updateShoppingQuantity(id, Number(delta)));
+registerAction('shopping-delete', id => deleteShoppingItem(id));
+
 function toggleShoppingItem(id) {
   const item = shoppingStore.find(id);
   if (!item) return;
@@ -187,8 +190,9 @@ function toggleShoppingItem(id) {
 function updateShoppingQuantity(id, delta) {
   const item = shoppingStore.find(id);
   if (!item) return;
-  const cur = item.quantity || 1;
-  const next = Math.max(1, cur + delta);
+  const cur = parseInt(item.quantity, 10) || 1;
+  const d = delta === 1 || delta === -1 ? delta : 0;
+  const next = Math.max(1, cur + d);
   if (next !== cur) shoppingStore.patch(id, { quantity: next });
 }
 

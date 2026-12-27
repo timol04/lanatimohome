@@ -19,10 +19,10 @@ function showDashboard() {
       </div>
       <div class="tram-board glass" id="tram-board">${tramTitleHtml()}</div>
       <div class="header-tools">
-        ${IN_HA ? `<button class="icon-btn icon-btn-round ha-menu-btn" onclick="window.LTH.toggleMenu()" title="Home Assistant" aria-label="Home-Assistant-Menü öffnen">${icon('menu', 'xs')}</button>` : ''}
-        <button class="icon-btn icon-btn-round" onclick="reloadApp()" title="Neu laden" aria-label="Neu laden">${icon('refresh-cw', 'xs')}</button>
-        <button class="icon-btn icon-btn-round" onclick="toggleTheme()" title="Hell/Dunkel" aria-label="Hell/Dunkel wechseln">${icon(currentTheme() === 'light' ? 'moon' : 'sun', 'xs', 'theme-icon')}</button>
-        <button class="icon-btn icon-btn-round" onclick="event.stopPropagation(); startScreensaver()" title="Screensaver starten" aria-label="Screensaver starten">${icon('image', 'xs')}</button>
+        ${IN_HA ? `<button class="icon-btn icon-btn-round ha-menu-btn" data-do="ha-menu" title="Home Assistant" aria-label="Home-Assistant-Menü öffnen">${icon('menu', 'xs')}</button>` : ''}
+        <button class="icon-btn icon-btn-round" data-do="reload" title="Neu laden" aria-label="Neu laden">${icon('refresh-cw', 'xs')}</button>
+        <button class="icon-btn icon-btn-round" data-do="theme" title="Hell/Dunkel" aria-label="Hell/Dunkel wechseln">${icon(currentTheme() === 'light' ? 'moon' : 'sun', 'xs', 'theme-icon')}</button>
+        <button class="icon-btn icon-btn-round" data-do="screensaver" title="Screensaver starten" aria-label="Screensaver starten">${icon('image', 'xs')}</button>
         <span class="offline-pill" id="offline-pill" ${navigator.onLine ? 'hidden' : ''}>${icon('wifi-off', 'xs')}Offline</span>
       </div>
     </div>
@@ -36,7 +36,7 @@ function showDashboard() {
 
     <div id="overlay-container">
       <div class="overlay-header">
-        <button class="overlay-back" onclick="closeOverlay()">${icon('chevron-left', 'md')}<span>Zurück</span></button>
+        <button class="overlay-back" data-do="overlay-back">${icon('chevron-left', 'md')}<span>Zurück</span></button>
         <div class="overlay-title" id="overlay-title">Titel</div>
       </div>
       <div class="overlay-content" id="overlay-content"></div>
@@ -63,6 +63,12 @@ function showDashboard() {
   refreshIcons();
   resetActivityTimers();
 }
+
+registerAction('ha-menu', () => window.LTH?.toggleMenu?.());
+registerAction('reload', () => reloadApp());
+registerAction('theme', () => toggleTheme());
+registerAction('screensaver', () => startScreensaver());
+registerAction('overlay-back', () => closeOverlay());
 
 function stopDashboard() {
   clearInterval(clockInterval);

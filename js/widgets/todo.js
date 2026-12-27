@@ -77,16 +77,15 @@ function renderTodoList() {
     return;
   }
   list.innerHTML = items.map(item => {
-    const id = escapeHtml(item.id);
     const t = parseTask(item.text);
     return `
       <div class="list-item ${item.is_done ? 'done' : ''} ${isNewItem('todo', item.id) ? 'is-new' : ''} ${lastToggled === String(item.id) ? 'pop' : ''}">
-        ${checkHtml(item.is_done, `toggleTodoItem('${id}')`)}
-        <div class="item-content clickable" onclick="openEditModal('todo','${id}')">
+        ${checkHtml(item.is_done, 'todo-toggle', item.id)}
+        <div class="item-content clickable" ${doAttrs('edit', item.id, 'todo')}>
           <div class="item-title">${escapeHtml(t.title)}</div>
           ${taskChipsHtml(t, { isDone: item.is_done })}
         </div>
-        <div class="item-actions">${deleteBtnHtml(`deleteTodoItem('${id}')`)}</div>
+        <div class="item-actions">${deleteBtnHtml('todo-delete', item.id)}</div>
       </div>`;
   }).join('');
   primeList('todo');
@@ -105,6 +104,9 @@ async function addTodoItem() {
   dateInput.value = '';
   input.focus();
 }
+
+registerAction('todo-toggle', id => toggleTodoItem(id));
+registerAction('todo-delete', id => deleteTodoItem(id));
 
 function toggleTodoItem(id) {
   const item = todoStore.find(id);

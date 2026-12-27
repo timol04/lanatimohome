@@ -23,7 +23,7 @@ VERSION="$(git rev-parse --short HEAD)"
 
 # Erst in einen Zwischenordner, dann austauschen: so ist die App nie halb kopiert
 STAGE="$(mktemp -d)"
-cp -R lanatimo-panel.js styles.css js assets "$STAGE"/
+cp -R lanatimo-panel.js styles.css js assets vendor fonts "$STAGE"/
 printf '{ "v": "%s" }\n' "$VERSION" > "$STAGE/version.json"
 chmod -R a+rX "$STAGE"
 

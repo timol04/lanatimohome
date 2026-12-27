@@ -77,8 +77,20 @@ async function boot() {
   } catch (e) { /* kein Speicher */ }
 
   await addScript(url('js/files.js'));
+
+  // Ab hier gilt dieselbe Sicherheitsregel wie auf GitHub Pages: nur Skripte von diesem Server,
+  // Verbindungen nur zu den bekannten Diensten. HA selbst läuft im Elternfenster und ist nicht betroffen.
+  const csp = document.createElement('meta');
+  csp.httpEquiv = 'Content-Security-Policy';
+  csp.content = self.LTH_CSP;
+  document.head.prepend(csp);
+  const ref = document.createElement('meta');
+  ref.name = 'referrer';
+  ref.content = 'no-referrer';
+  document.head.prepend(ref);
+
   await addCss(url('styles.css'));
-  for (const lib of self.LTH_LIBS) await addScript(lib);
+  for (const lib of self.LTH_LIBS) await addScript(url(lib));
   for (const file of self.LTH_FILES) await addScript(url(file));
 }
 

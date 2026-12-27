@@ -80,16 +80,15 @@ function openChores() {
 }
 
 function choreRowHtml(item) {
-  const id = escapeHtml(item.id);
   const t = parseTask(item.text);
   return `
     <div class="list-item ${item.is_done ? 'done' : ''} ${isNewItem('chores', item.id) ? 'is-new' : ''} ${lastToggled === String(item.id) ? 'pop' : ''}">
-      ${checkHtml(item.is_done, `toggleChore('${id}')`)}
-      <div class="item-content clickable" onclick="openEditModal('chores','${id}')">
+      ${checkHtml(item.is_done, 'chore-toggle', item.id)}
+      <div class="item-content clickable" ${doAttrs('edit', item.id, 'chores')}>
         <div class="item-title">${escapeHtml(t.title)}</div>
         ${taskChipsHtml(t, { isDone: item.is_done })}
       </div>
-      <div class="item-actions">${deleteBtnHtml(`deleteChore('${id}')`)}</div>
+      <div class="item-actions">${deleteBtnHtml('chore-delete', item.id)}</div>
     </div>`;
 }
 
@@ -128,6 +127,9 @@ async function addChore() {
   input.value = '';
   input.focus();
 }
+
+registerAction('chore-toggle', id => toggleChore(id));
+registerAction('chore-delete', id => deleteChore(id));
 
 function toggleChore(id) {
   const item = choresStore.find(id);
