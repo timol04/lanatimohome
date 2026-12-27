@@ -37,7 +37,7 @@ async function assertPublicUrl(u: URL): Promise<void> {
   if (/^[\d.]+$/.test(host)) { if (isPrivateIPv4(host)) throw new Error('Interne Adresse nicht erlaubt'); return; }
   if (host.includes(':')) { if (isPrivateIPv6(host)) throw new Error('Interne Adresse nicht erlaubt'); return; }
   // DNS prüfen. Falls die Laufzeit keine DNS-Abfrage erlaubt, bleibt es bei der Namensprüfung oben
-  // (Supabase lässt aus Edge Functions ohnehin keine privaten Netze zu).
+  // und bei der Prüfung von IP-Adressen, die direkt im Link stehen.
   let unsupported = 0;
   const lookup = async (type: 'A' | 'AAAA'): Promise<string[]> => {
     try { return await Deno.resolveDns(host, type); }
