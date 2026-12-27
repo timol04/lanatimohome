@@ -6,6 +6,10 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 :root {
+  /* Ränder für Notch und Home-Leiste. Im Home-Assistant-Panel kümmert sich die HA-App darum,
+     sonst wären sie doppelt (siehe html.in-ha unten) */
+  --safe-top:       env(safe-area-inset-top, 0px);
+  --safe-bottom:    env(safe-area-inset-bottom, 0px);
   /* Ebene 0: Hintergrund */
   --bg:             #0D0F12;
   /* Ebene 1: Eingesunken (Eingaben) */
@@ -312,7 +316,7 @@ body::before {
 #homescreen-header {
   display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "clock tram" "tools tram";
   gap: 10px var(--space-md); align-items: start;
-  padding: calc(16px + env(safe-area-inset-top, 40px)) var(--space-md) var(--space-sm);
+  padding: calc(16px + var(--safe-top)) var(--space-md) var(--space-sm);
   animation: fade-in 0.4s var(--ease);
 }
 .header-clock { grid-area: clock; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -322,6 +326,10 @@ body::before {
 .header-weather svg { color: var(--c-weather); }
 .header-time, .header-date, .header-weather { text-shadow: 0 1px 10px rgba(0, 0, 0, 0.18); }
 .header-tools { grid-area: tools; display: flex; align-items: center; gap: 8px; }
+html.in-ha { --safe-top: 0px; --safe-bottom: 0px; }
+/* Menü-Knopf nur im Home-Assistant-Panel und nur in schmaler Ansicht (sonst ist die HA-Seitenleiste sichtbar) */
+.ha-menu-btn { display: none; }
+body.ha-narrow .ha-menu-btn { display: inline-flex; }
 .header-tools .icon-btn-round {
   background: var(--glass-bg); border: 1px solid var(--glass-border);
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
@@ -357,7 +365,7 @@ body::before {
   #homescreen-header {
     grid-row: 1 / 3; grid-column: 1;
     display: flex; flex-direction: column; align-items: stretch; gap: 26px;
-    padding: calc(40px + env(safe-area-inset-top, 0px)) 0 calc(28px + env(safe-area-inset-bottom, 0px)) var(--space-lg);
+    padding: calc(40px + var(--safe-top)) 0 calc(28px + var(--safe-bottom)) var(--space-lg);
   }
   .carousel-container { grid-column: 2; grid-row: 1; }
   .page-indicators { grid-column: 2; grid-row: 2; }
@@ -405,7 +413,7 @@ body::before {
   gap: var(--space-md); align-content: flex-start;
 }
 @media (min-width: 768px) {
-  .carousel-page { padding: calc(40px + env(safe-area-inset-top, 0px)) var(--space-lg) 24px; }
+  .carousel-page { padding: calc(40px + var(--safe-top)) var(--space-lg) 24px; }
 }
 /* iPad: Kacheln füllen die ganze Höhe (hochkant 2×4, quer 3×3), nichts wird abgeschnitten */
 @media (min-width: 768px) {
@@ -488,7 +496,7 @@ body.is-sorting .widget:not(.sortable-chosen):not(.sortable-ghost) { animation: 
 .hero-weather svg { color: var(--w-color); }
 .hero-caption { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; }
 
-.page-indicators { display: flex; justify-content: center; gap: 4px; padding: var(--space-xs) var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom, 0px)); }
+.page-indicators { display: flex; justify-content: center; gap: 4px; padding: var(--space-xs) var(--space-md) calc(var(--space-lg) + var(--safe-bottom)); }
 .indicator-dot { width: 22px; height: 22px; border: none; background: none; display: flex; align-items: center; justify-content: center; }
 .indicator-dot::after { content: ''; width: 6px; height: 6px; border-radius: 3px; background: var(--dot); transition: width 0.3s var(--ease), background 0.3s; }
 .indicator-dot.active::after { width: 18px; background: var(--text); }
@@ -503,7 +511,7 @@ body.is-sorting .widget:not(.sortable-chosen):not(.sortable-ghost) { animation: 
 #overlay-container.open { transform: translateY(0); visibility: visible; transition: transform 0.4s var(--ease), visibility 0s; }
 .overlay-header {
   flex-shrink: 0; display: flex; align-items: center;
-  padding: calc(var(--space-lg) + env(safe-area-inset-top, 0px)) var(--space-lg) var(--space-md);
+  padding: calc(var(--space-lg) + var(--safe-top)) var(--space-lg) var(--space-md);
 }
 .overlay-back {
   background: none; border: none; color: var(--w-color, var(--text));
@@ -516,7 +524,7 @@ body.is-sorting .widget:not(.sortable-chosen):not(.sortable-ghost) { animation: 
 .overlay-title { flex: 1; text-align: center; font-size: 1.1rem; font-weight: 600; margin-right: 88px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .overlay-content {
   flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
-  padding: 4px var(--space-lg) calc(var(--space-xl) + 60px + env(safe-area-inset-bottom, 0px));
+  padding: 4px var(--space-lg) calc(var(--space-xl) + 60px + var(--safe-bottom));
   width: 100%; max-width: 900px; margin: 0 auto;
 }
 
@@ -992,13 +1000,13 @@ body.is-sorting .widget:not(.sortable-chosen):not(.sortable-ghost) { animation: 
 @media (max-width: 767px) {
   /* Auf dem Handy: Popup kommt von unten (wie ein iOS-Sheet) */
   .modal { align-items: flex-end; padding: 0; }
-  .modal-card { max-width: none; border-radius: 24px 24px 0 0; padding-bottom: calc(var(--space-lg) + env(safe-area-inset-bottom, 0px)); transform: translateY(100%); transition: transform 0.3s var(--ease); max-height: 92%; }
+  .modal-card { max-width: none; border-radius: 24px 24px 0 0; padding-bottom: calc(var(--space-lg) + var(--safe-bottom)); transform: translateY(100%); transition: transform 0.3s var(--ease); max-height: 92%; }
   .modal.closing .modal-card { transform: translateY(100%); }
 }
 
 /* ── Hinweis-Balken (Toast) ──────────────────────────────────── */
 .toast {
-  position: fixed; left: 50%; bottom: calc(32px + env(safe-area-inset-bottom, 0px)); z-index: 300;
+  position: fixed; left: 50%; bottom: calc(32px + var(--safe-bottom)); z-index: 300;
   display: flex; align-items: center; gap: 10px; max-width: min(92vw, 480px);
   padding: 10px 10px 10px 16px; min-height: 48px;
   background: var(--text); color: var(--bg); border-radius: var(--radius-pill);
@@ -1028,7 +1036,7 @@ body.is-sorting .widget:not(.sortable-chosen):not(.sortable-ghost) { animation: 
 .screensaver-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 3s ease-in-out; }
 .screensaver-img.visible { opacity: 1; }
 .screensaver-time {
-  position: absolute; bottom: calc(40px + env(safe-area-inset-bottom, 0px)); right: 40px; z-index: 2;
+  position: absolute; bottom: calc(40px + var(--safe-bottom)); right: 40px; z-index: 2;
   color: #fff; font-size: 4rem; font-weight: 300; text-shadow: 0 4px 16px rgba(0,0,0,0.5); font-variant-numeric: tabular-nums;
 }
 #blackout { position: fixed; inset: 0; background: #000; z-index: 9999; opacity: 0; pointer-events: none; transition: opacity 0.5s ease-out; }
@@ -1059,7 +1067,7 @@ body.is-sorting .widget:not(.sortable-chosen):not(.sortable-ghost) { animation: 
   .wish-item .item-actions { flex: 1 1 100%; justify-content: flex-end; }
   .input-row { margin-bottom: var(--space-lg); }
   .input-options { margin-bottom: var(--space-lg); }
-  .toast { bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+  .toast { bottom: calc(20px + var(--safe-bottom)); }
 }
 
 /* ── Animationen ─────────────────────────────────────────────── */
