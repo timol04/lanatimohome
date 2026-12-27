@@ -9,6 +9,7 @@ sie wurde beim Herunterladen verglichen.
 | `supabase-2.117.2.js` | `@supabase/supabase-js@2.117.2` | `dist/umd/supabase.js` | `sha512-eSG2VKnHR+Clp1PmidZ1/weJ8PJwoybjva3L2GgKqFG4YDS1Iqmc61psKGZP5xw6OMT2O7ZorPR42PY6q1BOXg==` | `59d39487c3589843b410322d8a3d562ce022aba1e5ccb16898ef3fb2a0da2ecd` |
 | `lucide-1.48.0.min.js` | `lucide@1.48.0` | `dist/umd/lucide.min.js` | `sha512-8FglIlGkcIItJjJfLUiqAufUCdbtnTOsdG02/fxXd4oIt+NrcrEVH8t0ZcKAfawxHckorO5qJ9XDfnJbdf0TOg==` | `344d31835187df329541d22325fa9b97f94bb012b520a41b9b4a74a1a4d9c637` |
 | `sortable-1.15.7.min.js` | `sortablejs@1.15.7` | `Sortable.min.js` | `sha512-Kk8wLQPlS+yi1ZEf48a4+fzHa4yxjC30M/Sr2AnQu+f/MPwvvX9XjZ6OWejiz8crBsLwSq8GHqaxaET7u6ux0A==` | `bf4241bc73fef7f11c59a283a69fe8051cdd31c6d8ff5a2b9ba219e7831fcf76` |
+| `qrcode-generator-2.0.4.js` | `qrcode-generator@2.0.4` | `dist/qrcode.js` | `sha512-mZSiP6RnbHl4xL2Ap5HfkjLnmxfKcPWpWe/c+5XxCuetEenqmNFf1FH/ftXPCtFG5/TDobjsjz6sSNL0Sr8Z9g==` | `79ec86f82856005b1c887905cfccfcfbec3821ca61c7fd5a952faa5f778f791c` |
 
 Schrift: `@fontsource/inter@5.3.2` (npm integrity `sha512-I+pXQo1WKffhFiryhbijhnUhoTYAy5WXaAXrRWe7VzMFEKUyQEnSrbNB3IogsYpw1rD0RUNm5SzrV5CCuBMQ7w==`), Lizenz SIL OFL 1.1 (`fonts/LICENSE-Inter.txt`).
 

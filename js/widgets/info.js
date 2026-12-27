@@ -37,9 +37,13 @@ registerWidget({
 
 registerWidget({
   id: 'wifi', pos: 11, title: 'WLAN', icon: 'wifi', color: 'var(--c-wifi)', open: openWifi,
-  renderContent: () => miniPlaceholder('qr-code', 'Gast-Zugang'),
-  getPreview: () => 'Zum Scannen tippen',
-  placeholder: true
+  renderContent: () => {
+    const w = loadWifi();
+    if (!w) return miniPlaceholder('qr-code', 'Gast-Zugang');
+    return miniItem('wifi', w.ssid) + miniItem('qr-code', 'Zum Scannen tippen');
+  },
+  getPreview: () => loadWifi() ? 'Zum Scannen tippen' : 'Noch nicht eingerichtet',
+  get placeholder() { return !loadWifi(); }
 });
 
 function openPlaceholderOverlay(title, color, iconName) {
@@ -49,17 +53,128 @@ function openPlaceholderOverlay(title, color, iconName) {
   });
 }
 
+// ── WLAN-Gastzugang ──────────────────────────────────────────
+// Name und Passwort bleiben nur auf diesem Gerät (localStorage), nie in Supabase oder im Repo.
+const WIFI_KEY = 'lanatimohome_wifi';
+
+function loadWifi() {
+  try {
+    const w = JSON.parse(localStorage.getItem(WIFI_KEY));
+    return w && typeof w.ssid === 'string' && w.ssid ? { ssid: w.ssid, password: String(w.password || '') } : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveWifi(w) {
+  if (w) localStorage.setItem(WIFI_KEY, JSON.stringify(w));
+  else localStorage.removeItem(WIFI_KEY);
+  updateWidget('wifi');
+  document.getElementById('widget-wifi')?.classList.toggle('is-placeholder', !w);
+  if (currentOverlay === 'wifi') openWifi();
+}
+
+// Text im Standardformat, das iPhone- und Android-Kameras als WLAN erkennen
+function wifiQrText(w) {
+  const esc = v => v.replace(/([\\;,:"])/g, '\\$1');
+  return w.password
+    ? `WIFI:T:WPA;S:${esc(w.ssid)};P:${esc(w.password)};;`
+    : `WIFI:T:nopass;S:${esc(w.ssid)};;`;
+}
+
+// QR-Code als SVG (lokal erzeugt mit vendor/qrcode-generator)
+function wifiQrSvg(text) {
+  if (typeof qrcode !== 'function') return '';
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+  const qr = qrcode(0, 'M');
+  qr.addData(text, 'Byte');
+  qr.make();
+  const n = qr.getModuleCount();
+  let d = '';
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+  }
+  return `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" role="img" aria-label="QR-Code für das WLAN" shape-rendering="crispEdges"><path d="${d}" fill="#000"/></svg>`;
+}
+
 function openWifi() {
+  const w = loadWifi();
   openOverlay({
     key: 'wifi', title: 'WLAN Gastzugang', color: 'var(--c-wifi)',
-    render: () => `
+    render: () => w ? `
+      <div class="wifi-ready">
+        <div class="wifi-qr wifi-qr-live">${wifiQrSvg(wifiQrText(w))}</div>
+        <p class="wifi-hint">Mit der Handy-Kamera scannen, dann «Verbinden» tippen.</p>
+        <div class="wifi-info">
+          <div class="wifi-row"><span class="card-kicker">Netzwerk</span><strong>${escapeHtml(w.ssid)}</strong></div>
+          ${w.password ? `<div class="wifi-row"><span class="card-kicker">Passwort</span><strong class="wifi-pw">${escapeHtml(w.password)}</strong></div>` : '<div class="wifi-row"><span class="card-kicker">Passwort</span><strong>Keins (offenes Netz)</strong></div>'}
+        </div>
+        <div class="wifi-actions">
+          ${w.password ? `<button class="btn btn-primary" data-do="wifi-copy">${icon('copy', 'sm')}<span>Passwort kopieren</span></button>` : ''}
+          <button class="btn btn-secondary" data-do="wifi-edit">${icon('pencil', 'sm')}<span>Ändern</span></button>
+        </div>
+      </div>` : `
       <div class="wifi-empty">
         <h3>Noch kein WLAN eingerichtet</h3>
-        <p>Sobald ihr euer Internet habt, können wir hier das Netzwerk eintragen. Besucher müssen dann nur noch den Code scannen!</p>
+        <p>Trag Netzwerk und Passwort ein. Besucher müssen dann nur noch den Code scannen. Die Daten bleiben nur auf diesem Gerät.</p>
         <div class="wifi-qr">${icon('qr-code', 'xl')}</div>
+        <button class="btn btn-primary wifi-setup" data-do="wifi-edit">${icon('plus', 'sm')}<span>WLAN einrichten</span></button>
       </div>`
   });
 }
+
+const WIFI_FIELDS = [
+  { k: 'ssid', label: 'Netzwerk (WLAN-Name)', placeholder: 'z.B. LanaTimo-Gast' },
+  { k: 'password', label: 'Passwort', optional: true, placeholder: 'Leer lassen bei offenem Netz' }
+];
+
+function openWifiModal() {
+  const w = loadWifi();
+  const actions = [];
+  if (w) actions.push({ id: 'del', icon: 'trash-2', kind: 'danger', aria: 'Entfernen', onClick: () => { closeModal(); saveWifi(null); showToast('WLAN entfernt', 'delete'); } });
+  actions.push({
+    id: 'save', label: 'Speichern', kind: 'primary',
+    onClick: (btn, modal) => {
+      const ssid = modal.querySelector('[data-field="ssid"]').value.trim();
+      const password = modal.querySelector('[data-field="password"]').value;
+      if (!ssid) { readFields(modal, WIFI_FIELDS.slice(0, 1)); return; }
+      closeModal();
+      saveWifi({ ssid, password });
+      showToast('WLAN gespeichert', 'success');
+    }
+  });
+  openModal({
+    title: w ? 'WLAN ändern' : 'WLAN einrichten',
+    body: WIFI_FIELDS.map(f => fieldHtml(f, w?.[f.k])).join('') +
+      '<p class="muted wifi-note">Wird nur auf diesem Gerät gespeichert. Auf anderen Geräten bei Bedarf separat eintragen.</p>',
+    actions,
+    focus: '[data-field="ssid"]'
+  });
+}
+
+// Kopieren: navigator.clipboard gibt es nur über HTTPS, im HA-Panel (http) als Ausweg execCommand
+async function copyWifiPassword() {
+  const pw = loadWifi()?.password;
+  if (!pw) return;
+  try {
+    await navigator.clipboard.writeText(pw);
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = pw;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    if (!ok) { showToast('Kopieren nicht möglich', 'error'); return; }
+  }
+  showToast('Passwort kopiert', 'success');
+}
+
+registerAction('wifi-edit', () => openWifiModal());
+registerAction('wifi-copy', () => copyWifiPassword());
 
 // ── Wetter (Open-Meteo) ──────────────────────────────────────
 function getWeatherIconAndDesc(code, isDay = true) {

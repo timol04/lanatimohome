@@ -1,4 +1,4 @@
-const CACHE = 'lanatimohome-v22';
+const CACHE = 'lanatimohome-v23';
 // Liste der App-Skripte steht in js/files.js (wird auch vom Home-Assistant-Panel genutzt)
 importScripts('js/files.js');
 // Relative Pfade, damit es auch unter /lanatimohome/ auf GitHub Pages funktioniert
